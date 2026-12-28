@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nfgym-cache-v1';
+const CACHE_NAME = 'nfgym-cache-v4';
 const APP_FILES = [
   './',
   './index.html',

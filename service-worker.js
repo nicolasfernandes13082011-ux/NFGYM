@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nfgym-cache-v8';
+const CACHE_NAME = 'nfgym-cache-v9';
 const APP_FILES = [
   './',
   './index.html',
@@ -19,13 +19,27 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  // Network-first para HTML: garante que todos recebam a versão mais nova na hora
+  if (event.request.mode === 'navigate' || reqUrl.pathname.endsWith('/index.html') || reqUrl.pathname === '/') {
+    event.respondWith(
+      fetch(event.request).then(response => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      if (response && response.status === 200 && new URL(event.request.url).origin === self.location.origin) {
+      if (response && response.status === 200 && reqUrl.origin === self.location.origin) {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
       }
       return response;
-    }).catch(() => caches.match('./index.html')))
+    }))
   );
 });
